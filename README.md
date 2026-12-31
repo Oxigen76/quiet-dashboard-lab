@@ -20,15 +20,15 @@ The collector received **event 552** about **63 seconds** after the sensor recor
 
 ## What the rule saw
 
-The middle columns count **Sigma matches** in each saved copy. The last column counts **all audit events** absent from the collector. Each test links to its report.
+**Sigma** shows how many times the rule matched on the sensor and then on the collector. **Missing** counts all audit events that had yet to reach the collector at the time of each check.
 
-| Test | Sensor | Collector | Missing |
-| --- | ---: | ---: | ---: |
-| [1 · Control](sample-evidence/test-1-control/report.md) | 0 | 0 | 0 |
-| [2 · Test filter](sample-evidence/test-2-socket-filter/report.md) | 1 | 1 | 0 |
-| [3a · Outage](sample-evidence/test-3-during-outage/report.md) | 1 | **0** | **36** |
-| [3b · Recovery](sample-evidence/test-3-after-recovery/report.md) | 1 | 1 | 0 |
-| [4 · `tcpdump`](sample-evidence/test-4-tcpdump/report.md) | 2 | 2 | 0 |
+| Test | Sigma | Missing |
+| --- | ---: | ---: |
+| [1 · Control](sample-evidence/test-1-control/report.md) | 0 / 0 | 0 |
+| [2 · Test filter](sample-evidence/test-2-socket-filter/report.md) | 1 / 1 | 0 |
+| [3a · Outage](sample-evidence/test-3-during-outage/report.md) | 1 / **0** | **36** |
+| [3b · Recovery](sample-evidence/test-3-after-recovery/report.md) | 1 / 1 | 0 |
+| [4 · `tcpdump`](sample-evidence/test-4-tcpdump/report.md) | 2 / 2 | 0 |
 
 **3a and 3b are snapshots of the same run.** Both start at 02:19:35 UTC. The second includes another 13 seconds of activity. Comparing the event IDs confirms that all 36 arrived, even though the final total rose to 63.
 
@@ -45,6 +45,8 @@ The middle columns count **Sigma matches** in each saved copy. The last column c
 On the sensor, [auditd](vm/quiet-dashboard.rules) writes to a local log. [rsyslog](vm/sensor-setup.sh) forwards a copy to a [second VM](vm/collector-setup.sh). Zircolite evaluates the [Sigma rule](bpf_socket_filter.yml) against both saved copies. The [comparison script](analyse.py) checks event IDs, heartbeat gaps and arrival delays.
 
 The [test program](vm/bpf_demo.py) attaches a harmless socket filter, reads no packets and exits. The rule covers one behaviour reported for [BPFDoor](https://attack.mitre.org/software/S1161/). I did not run BPFDoor or test the rule against it.
+
+The lab scripts and Sigma rule were prepared with AI assistance. I ran the tests and reviewed the logs myself.
 
 ## Verify the result
 

@@ -4,15 +4,39 @@
 
 Cele patru teste au avut loc pe 31 decembrie 2026. Cele două observații ale testului 3 au aceeași oră de început. A doua include și perioada de revenire.
 
-| Probă | Interval UTC | Evenimente¹ | Semnale¹ | Sigma¹ | Lipsă |
-| --- | --- | ---: | ---: | ---: | ---: |
-| [1](test-1-control/report.md) | 02:01:27–02:01:37 | 15 / 15 | 1 / 1 | 0 / 0 | 0 |
-| [2](test-2-socket-filter/report.md) | 02:07:21–02:07:31 | 16 / 16 | 1 / 1 | 1 / 1 | 0 |
-| [3a](test-3-during-outage/report.md) | 02:19:35–02:21:36 | 47 / 11 | 12 / 0 | 1 / 0 | 36 |
-| [3b](test-3-after-recovery/report.md) | 02:19:35–02:21:49 | 63 / 63 | 14 / 14 | 1 / 1 | 0 |
-| [4](test-4-tcpdump/report.md) | 02:45:15–02:45:30 | 20 / 20 | 2 / 2 | 2 / 2 | 0 |
+## Evenimente de audit
 
-¹ În fiecare pereche, prima valoare aparține senzorului și a doua colectorului. Evenimentele lipsă se identifică prin compararea identificatorilor de audit. Un singur eveniment poate ocupa mai multe linii.
+Fiecare pereche arată mai întâi rezultatul senzorului, apoi pe cel al colectorului. Am comparat identificatorii pentru a număra evenimentele lipsă. Un eveniment poate ocupa mai multe linii în jurnal.
+
+| Probă | Evenimente | Lipsă |
+| --- | ---: | ---: |
+| [1](test-1-control/report.md) | 15 / 15 | 0 |
+| [2](test-2-socket-filter/report.md) | 16 / 16 | 0 |
+| [3a](test-3-during-outage/report.md) | **47 / 11** | **36** |
+| [3b](test-3-after-recovery/report.md) | 63 / 63 | 0 |
+| [4](test-4-tcpdump/report.md) | 20 / 20 | 0 |
+
+## Semnale periodice și potriviri Sigma
+
+În intervalul **3a**, la colector nu a ajuns niciunul dintre cele 12 semnale periodice. Evenimentul detectat de regula Sigma pe senzor a apărut la colector abia după revenirea conexiunii, în **3b**.
+
+| Probă | Semnale | Sigma |
+| --- | ---: | ---: |
+| [1](test-1-control/report.md) | 1 / 1 | 0 / 0 |
+| [2](test-2-socket-filter/report.md) | 1 / 1 | 1 / 1 |
+| [3a](test-3-during-outage/report.md) | **12 / 0** | **1 / 0** |
+| [3b](test-3-after-recovery/report.md) | 14 / 14 | 1 / 1 |
+| [4](test-4-tcpdump/report.md) | 2 / 2 | 2 / 2 |
+
+## Intervalele testelor în UTC
+
+| Probă | Început | Sfârșit |
+| --- | ---: | ---: |
+| [1](test-1-control/report.md) | 02:01:27 | 02:01:37 |
+| [2](test-2-socket-filter/report.md) | 02:07:21 | 02:07:31 |
+| [3a](test-3-during-outage/report.md) | 02:19:35 | 02:21:36 |
+| [3b](test-3-after-recovery/report.md) | 02:19:35 | 02:21:49 |
+| [4](test-4-tcpdump/report.md) | 02:45:15 | 02:45:30 |
 
 ## Verificare offline
 
@@ -32,12 +56,14 @@ Ultimele două argumente sunt începutul și sfârșitul intervalului în secund
 
 Compară [jurnalul senzorului](test-3-during-outage/source.log), [copia colectorului în timpul întreruperii](test-3-during-outage/collector.log) și [jurnalul de sosiri după revenire](test-3-after-recovery/arrival.log). Caută `:552)` în fiecare fișier. Identificatorul aparține acestei rulări.
 
-| Eveniment | Senzor, UTC | Sosire, UTC | Întârziere |
-| --- | --- | --- | --- |
-| 552 · atașarea filtrului | 02:20:36.312 | 02:21:39.525 | 63,213 s |
-| 535 · întârzierea maximă | 02:19:36.069 | 02:21:39.525 | 123,456 s |
+Ambele evenimente au ajuns la colector la **02:21:39,525 UTC**. Evenimentul **552** marchează atașarea filtrului. Evenimentul **535** a avut cea mai mare întârziere.
 
-Tabelul afișează timpii rotunjiți la milisecunde. Raportul rotunjește întârzierile la secunde întregi. [Verificarea manuală](test-3-during-outage/status.txt) măsoară timpul scurs de la ultimul semnal primit până la momentul verificării. Raportul măsoară pauza din interiorul intervalului analizat.
+| ID | Senzor | Întârziere |
+| --- | ---: | ---: |
+| 552 | 02:20:36,312 | 63,213 s |
+| 535 | 02:19:36,069 | 123,456 s |
+
+Orele de la senzor sunt în UTC, rotunjite la milisecunde. Raportul rotunjește întârzierile la secunde întregi. [Verificarea manuală](test-3-during-outage/status.txt) măsoară timpul scurs de la ultimul semnal primit până la momentul verificării. Raportul măsoară pauza din interiorul intervalului analizat.
 
 ## Fișiere
 

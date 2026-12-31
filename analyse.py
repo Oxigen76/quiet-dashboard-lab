@@ -39,7 +39,7 @@ def longest_gap(beats, start, end):
 
 
 def sigma_matches(path):
-    """Return the audit event IDs and programs matched by the Sigma rule."""
+    """Return one program name for each saved Sigma match."""
     matches = []
     for rule in json.loads(path.read_text() or "[]"):
         matches += [row.get("exe", "?").strip('"') for row in rule.get("matches", [])]
@@ -48,18 +48,11 @@ def sigma_matches(path):
 
 def report(folder, start, end):
     folder = Path(folder)
-    data = {name: read(folder / f"{name}.log") for name in ("source", "collector")}
-    print(f"Window: {utc(start)}–{utc(end)} UTC ({end - start}s)\n")
-    print("| Copy | Audit events | Heartbeats | Longest gap between heartbeats | Sigma matches |")
-    print("| --- | --- | --- | --- | --- |")
-    for name, (events, beats) in data.items():
-        left, right = longest_gap(beats, start, end)
-        hits = sigma_matches(folder / f"sigma-{name}.json")
-        shown = f"{len(hits)} ({', '.join(sorted(set(hits)))})" if hits else "0"
-        print(f"| {name} | {len(events)} | {len(beats)} | {right - left:.0f}s "
-              f"({utc(left)}–{utc(right)}) | {shown} |")
+    names = ("source", "collector")
+    data = {name: read(folder / f"{name}.log") for name in names}
+    hits = {name: sigma_matches(folder / f"sigma-{name}.json") for name in names}
+    gaps = {name: longest_gap(data[name][1], start, end) for name in names}
     missing = data["source"][0].keys() - data["collector"][0].keys()
-    print(f"\nEvents at the source that are missing from the collector: {len(missing)}")
 
     delays = []
     for line in (folder / "arrival.log").read_text(errors="replace").splitlines():
@@ -67,8 +60,33 @@ def report(folder, start, end):
         if match:
             arrived = datetime.fromisoformat(line.split(" ", 1)[0]).timestamp()
             delays.append(arrived - float(f"{match[1]}.{match[2]}"))
-    if delays:
-        print(f"Longest delay between an event and its arrival: {max(delays):.0f}s")
+
+    delay = f"{max(delays):.0f} s" if delays else "No arrivals"
+    print("# Log delivery report\n")
+    print(f"{utc(start)}–{utc(end)} UTC · {end - start} s\n")
+    print("| Delivery | Result |")
+    print("| --- | ---: |")
+    print(f"| Missing audit events | **{len(missing)}** |")
+    print(f"| Longest delay | **{delay}** |\n")
+    print("Only recorded arrivals count towards the delay. Times are rounded to whole seconds.\n")
+
+    print("| Metric | Sensor | Collector |")
+    print("| --- | ---: | ---: |")
+    print(f"| Audit events | {len(data['source'][0])} | {len(data['collector'][0])} |")
+    print(f"| Heartbeats | {len(data['source'][1])} | {len(data['collector'][1])} |")
+    print(f"| Sigma matches | {len(hits['source'])} | {len(hits['collector'])} |")
+
+    print("\n## Longest heartbeat gaps\n")
+    for name, label in zip(names, ("Sensor", "Collector")):
+        left, right = gaps[name]
+        print(f"- **{label}** · {right - left:.0f} s ({utc(left)}–{utc(right)} UTC)")
+    print("\nGaps use the event timestamps in each copy and include the edges of the test window.")
+
+    if any(hits.values()):
+        print("\n## Programs matched by Sigma\n")
+        for name, label in zip(names, ("Sensor", "Collector")):
+            programs = ", ".join(f"`{exe}`" for exe in sorted(set(hits[name])))
+            print(f"- **{label}** · {programs or 'No matches'}")
 
 
 if __name__ == "__main__":

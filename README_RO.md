@@ -20,15 +20,15 @@ Colectorul a primit **evenimentul 552** la aproximativ **63 de secunde** după �
 
 ## Rezultatele regulii Sigma
 
-Coloanele din mijloc arată **potrivirile Sigma** din fiecare copie. Ultima coloană numără **toate evenimentele de audit** care lipseau la colector. Fiecare probă are un link către raport.
+În coloana **Sigma**, prima valoare arată câte potriviri a găsit regula pe senzor, iar a doua câte a găsit la colector. **Lipsă** include toate evenimentele de audit care nu au ajuns la colector până la momentul verificării.
 
-| Probă | Senzor | Colector | Lipsă |
-| --- | ---: | ---: | ---: |
-| [1 · Control](sample-evidence/test-1-control/report.md) | 0 | 0 | 0 |
-| [2 · Filtru de test](sample-evidence/test-2-socket-filter/report.md) | 1 | 1 | 0 |
-| [3a · Întrerupere](sample-evidence/test-3-during-outage/report.md) | 1 | **0** | **36** |
-| [3b · După revenire](sample-evidence/test-3-after-recovery/report.md) | 1 | 1 | 0 |
-| [4 · `tcpdump`](sample-evidence/test-4-tcpdump/report.md) | 2 | 2 | 0 |
+| Probă | Sigma | Lipsă |
+| --- | ---: | ---: |
+| [1 · Control](sample-evidence/test-1-control/report.md) | 0 / 0 | 0 |
+| [2 · Filtru de test](sample-evidence/test-2-socket-filter/report.md) | 1 / 1 | 0 |
+| [3a · Întrerupere](sample-evidence/test-3-during-outage/report.md) | 1 / **0** | **36** |
+| [3b · Revenire](sample-evidence/test-3-after-recovery/report.md) | 1 / 1 | 0 |
+| [4 · `tcpdump`](sample-evidence/test-4-tcpdump/report.md) | 2 / 2 | 0 |
 
 **3a și 3b sunt două observații ale aceluiași test.** Ambele intervale încep la 02:19:35 UTC. Al doilea include încă 13 secunde de activitate. Am comparat identificatorii și am verificat că toate cele 36 de evenimente au ajuns la colector, chiar dacă totalul a crescut la 63.
 
@@ -45,6 +45,8 @@ Coloanele din mijloc arată **potrivirile Sigma** din fiecare copie. Ultima colo
 Pe senzor, [auditd](vm/quiet-dashboard.rules) scrie într-un jurnal local. [rsyslog](vm/sensor-setup.sh) trimite o copie către [a doua mașină virtuală](vm/collector-setup.sh). Zircolite aplică [regula Sigma](bpf_socket_filter.yml) ambelor copii salvate. [Scriptul de analiză](analyse.py) compară identificatorii, intervalele dintre semnale și întârzierile la recepție.
 
 [Programul de test](vm/bpf_demo.py) atașează un filtru inofensiv unui socket și se închide fără să citească pachete. Regula urmărește un singur comportament asociat cu [BPFDoor](https://attack.mitre.org/software/S1161/). Nu am rulat BPFDoor și nu am testat regula pe acest malware.
+
+Scripturile laboratorului și regula Sigma au fost pregătite cu asistență AI. Am rulat personal testele și am analizat logurile.
 
 ## Verifică rezultatul
 

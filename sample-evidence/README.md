@@ -4,15 +4,39 @@
 
 These four tests ran on 31 December 2026. The two snapshots of test 3 share a start time. The second includes the recovery period.
 
-| Test | UTC window | Events¹ | Heartbeats¹ | Sigma¹ | Missing |
-| --- | --- | ---: | ---: | ---: | ---: |
-| [1](test-1-control/report.md) | 02:01:27–02:01:37 | 15 / 15 | 1 / 1 | 0 / 0 | 0 |
-| [2](test-2-socket-filter/report.md) | 02:07:21–02:07:31 | 16 / 16 | 1 / 1 | 1 / 1 | 0 |
-| [3a](test-3-during-outage/report.md) | 02:19:35–02:21:36 | 47 / 11 | 12 / 0 | 1 / 0 | 36 |
-| [3b](test-3-after-recovery/report.md) | 02:19:35–02:21:49 | 63 / 63 | 14 / 14 | 1 / 1 | 0 |
-| [4](test-4-tcpdump/report.md) | 02:45:15–02:45:30 | 20 / 20 | 2 / 2 | 2 / 2 | 0 |
+## Audit events
 
-¹ Each pair gives the sensor count first and the collector count second. Missing events are counted by comparing audit event IDs. A single event can span several log lines.
+Each pair shows the sensor count first and the collector count second. I compared event IDs to count missing events. One event can span several log lines.
+
+| Test | Events | Missing |
+| --- | ---: | ---: |
+| [1](test-1-control/report.md) | 15 / 15 | 0 |
+| [2](test-2-socket-filter/report.md) | 16 / 16 | 0 |
+| [3a](test-3-during-outage/report.md) | **47 / 11** | **36** |
+| [3b](test-3-after-recovery/report.md) | 63 / 63 | 0 |
+| [4](test-4-tcpdump/report.md) | 20 / 20 | 0 |
+
+## Heartbeats and Sigma matches
+
+In **3a**, the collector received none of the 12 heartbeats. The event that matched the Sigma rule on the sensor only appeared on the collector after forwarding resumed in **3b**.
+
+| Test | Heartbeats | Sigma |
+| --- | ---: | ---: |
+| [1](test-1-control/report.md) | 1 / 1 | 0 / 0 |
+| [2](test-2-socket-filter/report.md) | 1 / 1 | 1 / 1 |
+| [3a](test-3-during-outage/report.md) | **12 / 0** | **1 / 0** |
+| [3b](test-3-after-recovery/report.md) | 14 / 14 | 1 / 1 |
+| [4](test-4-tcpdump/report.md) | 2 / 2 | 2 / 2 |
+
+## Test windows in UTC
+
+| Test | Start | End |
+| --- | ---: | ---: |
+| [1](test-1-control/report.md) | 02:01:27 | 02:01:37 |
+| [2](test-2-socket-filter/report.md) | 02:07:21 | 02:07:31 |
+| [3a](test-3-during-outage/report.md) | 02:19:35 | 02:21:36 |
+| [3b](test-3-after-recovery/report.md) | 02:19:35 | 02:21:49 |
+| [4](test-4-tcpdump/report.md) | 02:45:15 | 02:45:30 |
 
 ## Run offline
 
@@ -32,12 +56,14 @@ The final two arguments are the start and end times in Unix seconds. The input f
 
 Compare the [sensor](test-3-during-outage/source.log), [collector during the interruption](test-3-during-outage/collector.log) and [arrival log after recovery](test-3-after-recovery/arrival.log). Search for `:552)` in each file. The ID belongs to this lab run.
 
-| Event | Sensor time, UTC | Collector arrival, UTC | Delay |
-| --- | --- | --- | --- |
-| 552 · filter attached | 02:20:36.312 | 02:21:39.525 | 63.213 s |
-| 535 · longest delay | 02:19:36.069 | 02:21:39.525 | 123.456 s |
+Both events reached the collector at **02:21:39.525 UTC**. Event **552** records the filter attachment. Event **535** had the longest delay.
 
-Times in this table are rounded to milliseconds. The report rounds delays to whole seconds. The [manual status check](test-3-during-outage/status.txt) measures the age of the last heartbeat when checked. It is a different measurement from the gap inside the report window.
+| ID | Sensor | Delay |
+| --- | ---: | ---: |
+| 552 | 02:20:36.312 | 63.213 s |
+| 535 | 02:19:36.069 | 123.456 s |
+
+Sensor times are in UTC, rounded to milliseconds. The report rounds delays to whole seconds. The [manual status check](test-3-during-outage/status.txt) measures the age of the last heartbeat when checked. It is a different measurement from the gap inside the report window.
 
 ## Reading the files
 
