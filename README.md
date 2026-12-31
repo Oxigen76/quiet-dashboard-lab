@@ -63,6 +63,8 @@ Compare the output with the [saved report](sample-evidence/test-3-during-outage/
 
 The [lab runner](lab.sh) needs [Lima](https://lima-vm.io), Python 3, about 2 GB of available memory and internet access. I used an Apple silicon Mac. The x86-64 path is untested. Use a fresh environment with the names `qd-sensor` and `qd-collector` available.
 
+The runner marks each VM it creates. If either name belongs to an unmarked VM or a different project folder, it stops before touching either VM. Run `./lab.sh down` from the same folder before moving or renaming it.
+
 ```bash
 ./lab.sh up
 ./lab.sh test 1

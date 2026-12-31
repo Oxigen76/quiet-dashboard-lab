@@ -9,18 +9,47 @@ SETTLE=12                    # seconds to let records arrive
 A=/var/log/audit/audit.log
 C=/var/log/qd/audit.log
 
-sensor()    { limactl shell --workdir=/ qd-sensor sudo "$@"; }
-collector() { limactl shell --workdir=/ qd-collector sudo "$@"; }
+sensor()    { check_vm qd-sensor; limactl shell --workdir=/ qd-sensor sudo "$@"; }
+collector() { check_vm qd-collector; limactl shell --workdir=/ qd-collector sudo "$@"; }
 say()       { printf '\n== %s\n' "$*"; }
 now()       { sensor date +%s; }
 
-create_vm() {
-  if limactl list -q | grep -qx "$1"; then
-    echo "$1 already exists"
-    return
+# Keep ownership with the instance, outside the guest and the repository.
+# A replacement VM with the same name will not inherit this marker.
+refuse() { printf 'Refusing to manage %s: %s\n' "$1" "$2" >&2; exit 1; }
+
+check_vm() {
+  local vm=$1 dir="$lima_home/$1" marker="$lima_home/$1/.quiet-dashboard-owner"
+  if [ -L "$dir" ] || [ -L "$marker" ] || [ ! -f "$marker" ] ||
+     ! printf '%s\n' "$lab_root" "$vm" | cmp -s - "$marker"; then
+    refuse "$vm" "ownership by this lab cannot be verified. Check limactl list."
   fi
-  limactl create --tty=false --name="$1" --cpus=1 --memory=1 --disk=10 --mount-none \
-    --containerd=none --network=lima:user-v2 --set '.user.name="analyst"' template:ubuntu-24.04
+}
+
+preflight() {
+  local vm
+  lab_root=$(pwd -P)
+  lima_home=$(limactl info --yq '.limaHome')
+  [[ "$lima_home" = /* && "$lima_home" != / ]] || refuse "VMs" "unknown Lima home"
+  # Check both names before starting, configuring or removing either VM.
+  for vm in qd-collector qd-sensor; do
+    if [ -e "$lima_home/$vm" ] || [ -L "$lima_home/$vm" ]; then
+      check_vm "$vm"
+    elif [ "$1" != up ] && [ "$1" != down ]; then
+      refuse "$vm" "instance missing. Run ./lab.sh up first."
+    fi
+  done
+}
+
+create_vm() {
+  local dir="$lima_home/$1"
+  if [ ! -e "$dir" ] && [ ! -L "$dir" ]; then
+    limactl create --tty=false --name="$1" --cpus=1 --memory=1 --disk=10 --mount-none \
+      --containerd=none --network=lima:user-v2 --set '.user.name="analyst"' template:ubuntu-24.04
+    [ -d "$dir" ] && [ ! -L "$dir" ] || refuse "$1" "unexpected instance directory"
+    (umask 077; set -C; printf '%s\n' "$lab_root" "$1" > "$dir/.quiet-dashboard-owner")
+  fi
+  check_vm "$1"
 }
 
 up() {
@@ -34,9 +63,12 @@ up() {
     say "Preparing $vm"
     create_vm "$vm"
     limactl start --tty=false "$vm"
+    check_vm "$vm"
     limactl shell --workdir=/ "$vm" mkdir -p /tmp/qd
   done
+  check_vm qd-collector
   limactl copy vm/collector-setup.sh bpf_socket_filter.yml qd-collector:/tmp/qd/
+  check_vm qd-sensor
   limactl copy vm/sensor-setup.sh vm/quiet-dashboard.rules vm/bpf_demo.py qd-sensor:/tmp/qd/
   say "Installing the collector"
   collector env ZIRCOLITE_ZIP="$zip" ZIRCOLITE_SHA256="$sum" bash /tmp/qd/collector-setup.sh
@@ -68,6 +100,7 @@ snapshot() {
   collector cat /var/log/qd/arrival.log | python3 analyse.py trim "$start" "$end" >"$dir/arrival.log"
   for copy in source collector; do
     if [ ! -s "$dir/$copy.log" ]; then echo '[]' >"$dir/sigma-$copy.json"; continue; fi
+    check_vm qd-collector
     limactl copy "$dir/$copy.log" "qd-collector:/tmp/qd/$copy.log"
     collector sh -c "rm -f /tmp/qd/out.json; cd /opt/zircolite/*/ && ./Zircolite --events /tmp/qd/$copy.log --auditd-input \
       --ruleset /tmp/qd/bpf_socket_filter.yml --outfile /tmp/qd/out.json" >"$dir/sigma-$copy.txt" 2>&1
@@ -117,11 +150,23 @@ run_test() {
 }
 
 down() {
-  limactl delete --force qd-sensor qd-collector
+  local vm state
+  for vm in qd-sensor qd-collector; do
+    if [ ! -e "$lima_home/$vm" ] && [ ! -L "$lima_home/$vm" ]; then continue; fi
+    check_vm "$vm"
+    state=$(limactl list --format '{{.Status}}' "$vm")
+    case $state in
+      Running) limactl stop "$vm" ;;
+      Stopped) ;;
+      *) refuse "$vm" "unexpected instance status: $state" ;;
+    esac
+    check_vm "$vm"
+    limactl delete "$vm"
+  done
 }
 
 case ${1:-} in
-  up|status|down) "$1" ;;
-  test) run_test "${2:-}" ;;
+  up|status|down) preflight "$1"; "$1" ;;
+  test) preflight test; run_test "${2:-}" ;;
   *) sed -n '2p' "$0"; exit 1 ;;
 esac

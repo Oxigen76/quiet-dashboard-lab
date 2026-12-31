@@ -63,6 +63,8 @@ Compară rezultatul cu [raportul salvat](sample-evidence/test-3-during-outage/re
 
 [Scriptul laboratorului](lab.sh) folosește [Lima](https://lima-vm.io), Python 3, circa 2 GB de memorie disponibilă și acces la internet. Am folosit un Mac cu Apple silicon. Varianta x86-64 nu a fost testată. Alege un mediu în care numele `qd-sensor` și `qd-collector` sunt libere.
 
+Scriptul marchează fiecare mașină virtuală pe care o creează. Dacă una dintre cele două mașini nu are marcaj sau aparține altui dosar de proiect, scriptul se oprește fără să le modifice. Rulează `./lab.sh down` din același dosar înainte de a-l muta sau redenumi.
+
 ```bash
 ./lab.sh up
 ./lab.sh test 1
