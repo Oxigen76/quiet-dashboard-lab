@@ -1,0 +1,20 @@
+[{
+  "title": "Classic BPF Filter Attached To A Socket",
+  "id": "5b0c1a52-6f0e-4f0b-9a55-3d1f0d0c7e21",
+  "description": "Detects setsockopt(SOL_SOCKET, SO_ATTACH_FILTER) in Linux audit records. Public reporting describes BPFDoor using a socket filter to wait for a trigger packet. This behaviour is also normal for packet capture and some network services, so a match needs triage.",
+  "sigmafile": "",
+  "sigma": [
+    "SELECT * FROM logs WHERE type='SYSCALL' AND SYSCALL='setsockopt' AND a1='1' AND a2='1a'"
+  ],
+  "rule_level": "medium",
+  "tags": [
+    "attack.command-and-control",
+    "attack.t1205.002"
+  ],
+  "count": 1
+,
+  "matches": [
+{"ARCH":"aarch64","AUIDEnriched":"analyst","EGIDEnriched":"root","EUIDEnriched":"root","FSGIDEnriched":"root","FSUIDEnriched":"root","GIDEnriched":"root","OriginalLogfile":"source.log","SGIDEnriched":"root","SUIDEnriched":"root","SYSCALL":"setsockopt","UIDEnriched":"root","a0":"3","a1":"1","a2":"1a","a3":"ff3f01f61690","archRaw":"c00000b7","auid":"501","comm":"python3","egid":"0","euid":"0","exe":"/usr/bin/python3.12","exit":"0","fsgid":"0","fsuid":"0","gid":"0","host":"offline","items":"0","key":"qd_attach_filter","pid":"3104","ppid":"3103","row_id":14,"ses":"6","sgid":"0","subj":"unconfined","success":"yes","suid":"0","syscallRaw":"208","timestamp":"2026-12-31 02:07:21","tty":"pts1","type":"SYSCALL","uid":"0"}
+
+  ]
+}]

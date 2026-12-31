@@ -1,0 +1,29 @@
+title: Classic BPF Filter Attached To A Socket
+id: 5b0c1a52-6f0e-4f0b-9a55-3d1f0d0c7e21
+status: experimental
+description: >
+  Detects setsockopt(SOL_SOCKET, SO_ATTACH_FILTER) in Linux audit records. Public reporting
+  describes BPFDoor using a socket filter to wait for a trigger packet. This behaviour is
+  also normal for packet capture and some network services, so a match needs triage.
+references:
+  - https://attack.mitre.org/techniques/T1205/002/
+author: Dragos Victor
+date: 2026-12-31
+tags:
+  - attack.command-and-control
+  - attack.t1205.002
+logsource:
+  product: linux
+  service: auditd
+detection:
+  # audit writes syscall arguments in hexadecimal: level 1 = SOL_SOCKET, option 0x1a = SO_ATTACH_FILTER
+  selection:
+    type: SYSCALL
+    SYSCALL: setsockopt
+    a1: '1'
+    a2: '1a'
+  condition: selection
+falsepositives:
+  - tcpdump and other packet capture tools
+  - DHCP clients and network managers
+level: medium
